@@ -140,6 +140,7 @@ O DAO envia a chave publicável e o token do usuário autenticado. O PostgreSQL 
 
 - UML de classes em PlantUML: [`docs/classes.puml`](docs/classes.puml)
 - Diagrama Entidade-Relacionamento: [`docs/der.puml`](docs/der.puml)
+- Guia detalhado, auditoria dos critérios e roteiro de 7 minutos: [`docs/GUIA_PROJETO_E_APRESENTACAO.md`](docs/GUIA_PROJETO_E_APRESENTACAO.md)
 
 ## Roteiro de demonstração
 
