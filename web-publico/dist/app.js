@@ -71,3 +71,9 @@ document.addEventListener('click',()=>setTimeout(decorateCurrentRanking,60));
 window.addEventListener('hashchange',()=>setTimeout(decorateCurrentRanking,60));
 new MutationObserver(()=>decorateCurrentRanking()).observe(app,{childList:true,subtree:true});
 setTimeout(decorateCurrentRanking,60);
+
+async function rankingPage(){loading();if(!state.session||!state.staff){app.innerHTML=authRequired('O ranking geral é exclusivo da equipe administrativa.');return}const {data,error}=await db.from('vw_ranking').select('*').order('total',{ascending:false});if(error)throw error;const rows=data||[];app.innerHTML=`${pageHead('RANKING GERAL','Imóveis mais visitados','Acompanhe quais imóveis despertam mais interesse e compare o volume de visitas realizadas.')}<section class="section" style="padding-top:20px"><div class="ranking-podium">${rows.slice(0,3).map((x,index)=>`<article class="ranking-card rank-${index+1}"><span class="ranking-medal">${['🥇','🥈','🥉'][index]}</span><span class="ranking-position">${index+1}º lugar</span><h3>${esc(x.titulo)}</h3><strong>${x.total}</strong><small>visitas realizadas</small></article>`).join('')}</div><section class="panel ranking-table-panel"><h2>Ranking completo</h2>${table(['Posição','Imóvel','Visitas realizadas'],rows.map((x,index)=>[`${index+1}º`,esc(x.titulo),x.total]))}</section></section>`}
+function syncRankingNav(){const n=document.querySelector('#sessionNav');if(!n)return;const link=n.querySelector('[data-ranking-link]');if(state.staff&&!link){const a=document.createElement('a');a.href='#/ranking';a.dataset.rankingLink='';a.textContent='Ranking';n.insertBefore(a,n.querySelector('[data-action="logout"]'))}else if(!state.staff&&link)link.remove()}
+new MutationObserver(syncRankingNav).observe(document.querySelector('#sessionNav'),{childList:true});
+window.addEventListener('hashchange',()=>{if(location.hash==='#/ranking')rankingPage()});
+setTimeout(syncRankingNav,80);
