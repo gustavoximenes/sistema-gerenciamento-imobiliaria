@@ -65,3 +65,9 @@ modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});
 window.addEventListener('hashchange',route);
 db.auth.onAuthStateChange(()=>setTimeout(async()=>{await loadSession();route()},0));
 await loadSession();await route();
+
+function decorateCurrentRanking(){if(state.adminTab!=='resumo')return;const heading=[...document.querySelectorAll('#adminContent h2')].find(x=>x.textContent.includes('Ranking de imóveis visitados'));if(!heading||heading.parentElement.querySelector('.ranking-podium'))return;const rows=[...document.querySelectorAll('#adminContent section.panel tbody tr')].slice(0,3);if(!rows.length)return;const cards=rows.map((row,index)=>{const cells=[...row.querySelectorAll('td')];return `<article class="ranking-card rank-${index+1}"><span class="ranking-medal">${['🥇','🥈','🥉'][index]}</span><span class="ranking-position">${index+1}º lugar</span><h3>${esc(cells[0]?.textContent||'Imóvel')}</h3><strong>${esc(cells[1]?.textContent||'0')}</strong><small>visitas realizadas</small></article>`}).join('');heading.insertAdjacentHTML('afterend',`<div class="ranking-podium">${cards}</div>`)}
+document.addEventListener('click',()=>setTimeout(decorateCurrentRanking,60));
+window.addEventListener('hashchange',()=>setTimeout(decorateCurrentRanking,60));
+new MutationObserver(()=>decorateCurrentRanking()).observe(app,{childList:true,subtree:true});
+setTimeout(decorateCurrentRanking,60);

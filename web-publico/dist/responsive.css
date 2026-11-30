@@ -152,3 +152,51 @@ dialog {
   .panel,
   .auth-card { padding: 20px; }
 }
+
+/* Ranking visual do resumo administrativo */
+.ranking-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 22px 0 28px;
+}
+
+.ranking-card {
+  position: relative;
+  min-height: 210px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 5px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(145deg, #fff 0%, #edf5ee 100%);
+  box-shadow: 0 12px 28px rgba(20,35,31,.08);
+}
+
+.ranking-card::after {
+  content: '';
+  position: absolute;
+  width: 130px;
+  height: 130px;
+  right: -42px;
+  top: -42px;
+  border-radius: 50%;
+  background: rgba(217,232,184,.55);
+}
+
+.ranking-card.rank-1 { background: linear-gradient(145deg, #fffdf2 0%, #f2e9bf 100%); }
+.ranking-card.rank-2 { background: linear-gradient(145deg, #fff 0%, #e8edef 100%); }
+.ranking-card.rank-3 { background: linear-gradient(145deg, #fff 0%, #f4e2d4 100%); }
+.ranking-medal { position: absolute; top: 18px; left: 20px; font-size: 2rem; z-index: 1; }
+.ranking-position { position: relative; z-index: 1; color: var(--green-2); font-size: .75rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+.ranking-card h3 { position: relative; z-index: 1; max-width: 90%; margin: 4px 0; font: 500 1.35rem/1.1 Georgia,serif; }
+.ranking-card strong { position: relative; z-index: 1; color: var(--green); font: 500 2.25rem/1 Georgia,serif; }
+.ranking-card small { position: relative; z-index: 1; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .ranking-podium { grid-template-columns: 1fr; }
+  .ranking-card { min-height: 150px; }
+}
