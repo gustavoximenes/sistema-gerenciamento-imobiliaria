@@ -136,13 +136,46 @@ O DAO envia a chave publicável e o token do usuário autenticado. O PostgreSQL 
 | `/gestao/imoveis` | Cadastro completo de imóveis no Supabase |
 | `/gestao/usuarios` | Contas cadastradas e redefinição administrativa de senha |
 
-## Diagramas
+## Estrutura dos arquivos e lógica do projeto
 
-- UML de classes em PlantUML: [`docs/classes.puml`](docs/classes.puml)
-- Diagrama Entidade-Relacionamento: [`docs/der.puml`](docs/der.puml)
-- Guia detalhado, auditoria dos critérios e roteiro de 7 minutos: [`docs/GUIA_PROJETO_E_APRESENTACAO.md`](docs/GUIA_PROJETO_E_APRESENTACAO.md)
-- Guia completo em PDF: [`docs/GUIA_PROJETO_E_APRESENTACAO.pdf`](docs/GUIA_PROJETO_E_APRESENTACAO.pdf)
-- Diagramas corrigidos: [`classes.svg`](docs/classes.svg) e [`der.svg`](docs/der.svg)
+### Backend Java
+
+- `src/imobiliaria/App.java`: ponto de entrada. Inicializa o servidor HTTP, define a porta e encaminha cada requisição para a `View`.
+- `src/imobiliaria/View.java`: camada de apresentação do backend. Lê cookies e parâmetros, verifica a sessão, monta as páginas HTML e chama as operações da regra de negócio.
+- `src/imobiliaria/DTO.java`: records usados como objetos de transferência. Eles transportam imóveis, usuários, visitas e filtros sem misturar dados da tela com a persistência.
+- `src/imobiliaria/ImobiliariaBO.java`: Business Object. Valida campos, normaliza valores, aplica regras de acesso e decide se uma operação pode ser executada.
+- `src/imobiliaria/ImobiliariaDAO.java`: Data Access Object. Faz as chamadas REST ao Supabase, envia filtros, cria, altera e exclui registros e consulta os relatórios.
+- `src/imobiliaria/SupabaseAuth.java`: integra o login e o cadastro com o Supabase Auth, mantém o token da sessão e executa logout.
+- `src/imobiliaria/Falha.java`: exceção própria para devolver erros de negócio e de integração de forma controlada.
+
+O fluxo do backend é: `App` recebe a requisição → `View` interpreta a rota → `BO` valida a ação → `DAO` acessa o Supabase → `View` devolve HTML ou mensagem de erro.
+
+### Aplicação web publicada
+
+- `web-publico/dist/index.html`: estrutura inicial da SPA e pontos onde as telas são renderizadas.
+- `web-publico/dist/app.js`: controla as rotas com hash, autenticação, catálogo, detalhes, favoritos, perfil, visitas, CRUD administrativo e relatórios. As funções de leitura e gravação usam a API REST do Supabase.
+- `web-publico/dist/styles.css`: estilos principais da aplicação publicada, com layout, cores, cartões, formulários, tabelas e dashboard.
+- `web-publico/dist/responsive.css`: ajustes adicionais de navegação, administração e visualização em telas menores.
+- `web-publico/package.json`: metadados e comandos auxiliares da versão web.
+- `web-publico/preview.mjs`: servidor estático simples para testar a pasta `dist` localmente.
+
+Na SPA, a função de roteamento identifica o trecho depois de `#/` e chama a página correspondente. As funções de serviço consultam o Supabase; depois o JavaScript atualiza o HTML e registra eventos de botões e formulários. A tela de gestão só aparece quando o usuário autenticado está autorizado na tabela `equipe`.
+
+### Banco e execução
+
+- `db/supabase.sql`: cria tabelas, relacionamentos, índices, views, dados iniciais, trigger de perfil e políticas RLS.
+- `config/supabase.properties`: configura a URL e a chave publicável do Supabase para a aplicação Java.
+- `scripts/iniciar.ps1`: compila os fontes Java, baixa o Gson quando necessário e inicia o servidor no Windows.
+- `scripts/iniciar.sh`: faz o mesmo processo em Linux e macOS.
+
+### Como os dados circulam
+
+1. O visitante abre o catálogo e os imóveis são carregados pela API do Supabase.
+2. Ao criar uma conta, o Supabase Auth gera a identidade; o banco cria o perfil correspondente.
+3. Ao consultar um imóvel, o JavaScript registra o histórico do usuário autenticado.
+4. Ao agendar uma visita, um registro é criado com cliente, imóvel, data desejada e status pendente.
+5. A área administrativa consulta agregações e views para montar ranking, ticket médio, baixa procura e gráficos.
+6. As políticas RLS verificam no banco se o usuário pode ler ou alterar cada registro.
 
 ## Roteiro de demonstração
 
