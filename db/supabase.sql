@@ -409,7 +409,7 @@ join public.cliente cl on cl.id = v.cliente_id
 join public.imovel i on i.id = v.imovel_id;
 
 create or replace view public.vw_ranking
-with (security_invoker = true)
+with (security_invoker = false)
 as select i.titulo, count(*)::bigint as total
 from public.visita v join public.imovel i on i.id = v.imovel_id
 where v.status = 'REALIZADA' group by i.id, i.titulo;
@@ -480,6 +480,7 @@ grant select on public.vw_visitas, public.vw_ranking, public.vw_baixa_procura,
     public.vw_produtividade, public.vw_bairros, public.vw_status_visitas,
     public.vw_picos_dia, public.vw_picos_hora,
     public.vw_historico_navegacao to authenticated;
+grant select on public.vw_ranking to anon;
 
 do $$
 begin
