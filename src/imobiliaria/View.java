@@ -7,21 +7,36 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Function;
 
+/**
+ * Camada de apresentação do servidor local. Monta HTML seguro a partir dos
+ * DTOs recebidos do BO/DAO e não executa consultas diretamente.
+ */
 final class View {
+    // Localidade brasileira para moeda e textos formatados.
     private static final Locale BR=Locale.forLanguageTag("pt-BR");
+    // Formato usado para exibir data e hora nas páginas.
     private static final DateTimeFormatter DATA=DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
+    // Token que protege formulários contra requisições forjadas.
     private final String csrf;
+    // Identidade do usuário autenticado na requisição.
     private final DTO.Identidade conta;
+    // Indica se a conta atual possui permissão de equipe.
     private final boolean staff;
 
     View(String csrf,DTO.Identidade conta,boolean staff){this.csrf=csrf;this.conta=conta;this.staff=staff;}
 
+    // Formatadores e escapadores usados por todas as páginas.
     static String e(Object valor){return valor==null?"—":valor.toString().replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&#39;");}
+    // Formata valores monetários usando o padrão brasileiro de moeda.
     private static String dinheiro(Object valor){return valor==null?"—":NumberFormat.getCurrencyInstance(BR).format(valor);}
+    // Formata datas locais ou escapa o valor quando ele não é uma data.
     private static String data(Object valor){return valor instanceof LocalDateTime d?d.format(DATA):e(valor);}
+    // Traduz status internos para rótulos legíveis no HTML.
     private static String status(Object valor){String t=switch(valor.toString()){case "DISPONIVEL"->"Disponível";case "RESERVADO"->"Reservado";case "VENDIDO"->"Vendido";case "PENDENTE"->"Pendente";case "REALIZADA"->"Realizada";case "CANCELADA"->"Cancelada";default->valor.toString();};return e(t);}
+    // Extrai e valida o tipo de cadastro permitido na área administrativa.
     private static String tipo(String valor){return switch(valor){case "CASA"->"Casa";case "SOBRADO"->"Sobrado";case "APARTAMENTO"->"Apartamento";case "TERRENO"->"Terreno";default->valor;};}
 
+    // Template HTML comum: cabeçalho, navegação, conteúdo e rodapé.
     String pagina(String titulo,String conteudo){
         String nav="<a href='/'>Início</a><a href='/imoveis'>Imóveis</a><a href='/sobre'>Sobre</a><a href='/contato'>Contato</a>";
         if(conta==null)nav+="<a href='/entrar'>Entrar</a><a class='nav-cta' href='/criar-conta'>Criar conta</a>";
@@ -35,6 +50,7 @@ final class View {
             """.formatted(e(titulo),nav,conteudo);
     }
 
+    // Páginas públicas do catálogo e da apresentação institucional.
     String home(List<DTO.Imovel> imoveis){
         List<DTO.Imovel> destaques=imoveis.stream().filter(DTO.Imovel::destaque).limit(3).toList();
         if(destaques.isEmpty())destaques=imoveis.stream().limit(3).toList();
@@ -45,6 +61,7 @@ final class View {
 
     String catalogo(List<DTO.Imovel> imoveis){return pagina("Imóveis","<div class='page-title'><p class='eyebrow'>CATÁLOGO</p><h1>Encontre o imóvel ideal</h1><p>Compare localização, espaço, preço e disponibilidade.</p></div>"+cards(imoveis));}
 
+    // Transforma uma lista de imóveis em cartões HTML.
     private String cards(List<DTO.Imovel> imoveis){
         var b=new StringBuilder("<div class='property-grid'>");int n=0;
         for(var i:imoveis){n++;b.append("<article class='property'><a class='property-photo photo-").append((i.id()%4)+1).append("' href='/imovel?id=").append(i.id()).append("'><span>").append(tipo(i.tipo())).append("</span></a><div class='property-body'><div class='property-meta'><span>").append(e(i.bairro())).append("</span><span class='status'>").append(status(i.status())).append("</span></div><h3><a href='/imovel?id=").append(i.id()).append("'>").append(e(i.titulo())).append("</a></h3><p class='features'>").append(i.quartos()).append(" quartos · ").append(i.banheiros()).append(" banheiros · ").append(e(i.areaM2())).append(" m²</p><strong class='price'>").append(dinheiro(i.preco())).append("</strong></div></article>");}
@@ -59,6 +76,7 @@ final class View {
     String sobre(){return pagina("Sobre","<div class='page-title'><p class='eyebrow'>NOSSA HISTÓRIA</p><h1>Imóveis com informação clara e solicitações organizadas.</h1></div><section class='content-grid'><div><h2>Uma experiência mais simples</h2><p>A Horizonte reúne clientes, proprietários, corretores, imóveis e visitas em um único sistema. O cliente registra a data desejada e a equipe acompanha a solicitação.</p></div><div><h2>Decisões orientadas por dados</h2><p>Os relatórios revelam imóveis mais visitados, baixa procura, produtividade dos corretores e os horários de maior movimento.</p></div><div><h2>Tecnologia do projeto</h2><p>Aplicação em Java com HTML e CSS, autenticação do Supabase e dados persistidos no PostgreSQL do Supabase.</p></div></section>");}
     String contato(){return pagina("Contato","<div class='page-title'><p class='eyebrow'>FALE CONOSCO</p><h1>Estamos prontos para ajudar.</h1><p>Use os canais abaixo para tirar dúvidas sobre imóveis e visitas.</p></div><section class='contact-grid'><div><span>TELEFONE</span><strong>(47) 3521-2026</strong><p>Segunda a sexta, das 8h às 18h.</p></div><div><span>E-MAIL</span><strong>contato@horizonte.test</strong><p>Respondemos em até um dia útil.</p></div><div><span>ENDEREÇO</span><strong>Centro · Rio do Sul</strong><p>Atendimento presencial com horário marcado.</p></div></section>");}
 
+    // Páginas protegidas do cliente: autenticação, perfil, agenda e visita.
     String login(boolean cadastro,boolean confirmar){String titulo=cadastro?"Criar sua conta":"Bem-vindo de volta";String mensagem=confirmar?"<div class='notice ok'>Confira seu e-mail e confirme a conta antes de entrar.</div>":"";String nome=cadastro?input("Nome completo","nome","text",100):"";String alt=cadastro?"<a href='/entrar'>Já tenho uma conta</a>":"<a href='/criar-conta'>Ainda não tenho conta</a>";return pagina(titulo,"<section class='auth-layout'><div><p class='eyebrow'>ÁREA DO CLIENTE</p><h1>"+titulo+"</h1><p>Agende visitas, acompanhe seu histórico e atualize seus dados.</p></div>"+form(cadastro?"/criar-conta":"/entrar","auth-card")+mensagem+nome+input("E-mail","email","email",254)+"<label>Senha<input name='senha' type='password' autocomplete='"+(cadastro?"new-password":"current-password")+"' minlength='"+(cadastro?"8":"1")+"' maxlength='256' required></label><button>"+(cadastro?"Criar conta":"Entrar")+"</button><p>"+alt+"</p></form></section>");}
 
     String perfil(DTO.Cliente cliente,List<DTO.Historico> historico,boolean ok,boolean limpo){
@@ -75,6 +93,7 @@ final class View {
 
     String visitas(List<List<Object>> linhas,List<List<Object>> clientes,List<List<Object>> corretores,Long cliente,Long corretor,boolean ok){var b=new StringBuilder("<div class='page-title compact'><p class='eyebrow'>AGENDA</p><h1>").append(staff?"Visitas da equipe":"Minhas visitas").append("</h1></div>").append(ok(ok));if(staff)b.append("<form class='filters' action='/visitas'>").append(selecao("Cliente","cliente",clientes,cliente,false)).append(selecao("Corretor","corretor",corretores,corretor,false)).append("<button>Filtrar</button></form>");var registros=new ArrayList<List<String>>();for(var r:linhas){String acoes="—";if("PENDENTE".equals(r.get(5))){acoes=form("/visitas/status","inline")+hidden("id",r.get(0))+(staff?"<button name='status' value='REALIZADA'>Realizar</button>":"")+"<button class='secondary' name='status' value='CANCELADA'>Cancelar</button></form>";}registros.add(List.of(e(r.get(1)),e(r.get(2)),e(r.get(3)),data(r.get(4)),status(r.get(5)),dinheiro(r.get(6)),acoes));}return pagina("Visitas",b+grade(List.of("Cliente","Imóvel","Corretor","Data desejada","Status","Preço","Ações"),registros));}
 
+    // Área administrativa: CRUD de cadastros, contas, agenda e imóveis.
     String gestao(String tipo,ImobiliariaDAO dao,boolean salvo)throws SQLException{
         String titulo,campos="",dados;
         switch(tipo){
@@ -108,16 +127,25 @@ final class View {
     String editarCliente(DTO.Cliente c){return editarPessoa("Cliente","clientes",c.id(),c.nome(),c.email(),c.telefone(),null);}
     String editarCorretor(DTO.Corretor c){return editarPessoa("Corretor","corretores",c.id(),c.nome(),c.email(),null,c.creci());}
     String editarProprietario(DTO.Proprietario p){return editarPessoa("Proprietário","proprietarios",p.id(),p.nome(),p.email(),p.telefone(),null);}
+    // Monta o formulário reutilizável para cliente, corretor ou proprietário.
     private String editarPessoa(String titulo,String rota,long id,String nome,String email,String telefone,String creci){String campos=hidden("id",id)+inputValor("Nome","nome","text",100,nome)+inputValor("E-mail","email","email",254,email);if(creci!=null)campos+=inputValor("CRECI","creci","text",30,creci);else campos+=inputValor("Telefone","telefone","tel",25,telefone);return pagina("Editar "+titulo,"<a class='back' href='/gestao/"+rota+"'>← Voltar</a><div class='page-title compact'><h1>Editar "+titulo.toLowerCase(BR)+"</h1></div>"+form("/gestao/"+rota+"/editar","admin-form")+campos+"<button>Salvar alterações</button></form>");}
 
+    // Monta ranking, baixa procura, produtividade e gráficos de visitas.
     String relatorios(DTO.Relatorios r){var b=new StringBuilder("<div class='page-title compact'><p class='eyebrow'>GESTÃO</p><h1>Relatórios de visitas</h1></div>").append(abasGestao()).append("<div class='metric'><span>Ticket médio das visitas realizadas</span><strong>").append(dinheiro(r.ticketMedio())).append("</strong></div><div class='panels'><section><h2>Ranking de imóveis</h2>").append(tabela(List.of("Imóvel","Realizadas"),r.ranking())).append("</section><section><h2>Baixa procura</h2>").append(grade(List.of("Imóvel","Bairro","Última visita"),r.baixaProcura().stream().map(x->List.of(e(x.get(0)),e(x.get(1)),x.get(2)==null?"Nenhuma":data(x.get(2)))).toList())).append("</section></div><section><h2>Produtividade por corretor</h2>").append(tabela(List.of("Corretor","Realizadas","Pendentes","Canceladas"),r.produtividade())).append("</section><div class='panels'><section><h2>Visitas por bairro</h2>").append(barras(r.bairros(),View::e)).append("</section><section><h2>Status das visitas</h2>").append(barras(r.statusDasVisitas(),View::status)).append("</section><section><h2>Dias de pico</h2>").append(barras(r.picosPorDia(),v->List.of("Seg","Ter","Qua","Qui","Sex","Sáb","Dom").get(((Number)v).intValue()-1))).append("</section><section><h2>Horários de pico</h2>").append(barras(r.picosPorHora(),v->e(v)+"h")).append("</section></div>");return pagina("Relatórios",b.toString());}
 
+    // Cria a navegação entre as telas da gestão.
     private static String abasGestao(){return"<div class='tabs'><a href='/gestao/relatorios'>Relatórios</a><a href='/gestao/imoveis'>Imóveis</a><a href='/gestao/clientes'>Clientes</a><a href='/gestao/corretores'>Corretores</a><a href='/gestao/proprietarios'>Proprietários</a><a href='/gestao/horarios'>Horários</a><a href='/gestao/usuarios'>Contas</a></div>";}
 
+    // Transforma métricas em barras HTML proporcionais ao maior valor.
     private static String barras(List<List<Object>> linhas,Function<Object,String> rotulo){if(linhas.isEmpty())return"<p>Sem dados para exibir.</p>";long max=linhas.stream().mapToLong(r->((Number)r.get(1)).longValue()).max().orElse(1);var b=new StringBuilder("<ul class='chart'>");for(var r:linhas){long n=((Number)r.get(1)).longValue();b.append("<li><span>").append(rotulo.apply(r.get(0))).append("</span><meter max='").append(max).append("' value='").append(n).append("'></meter><strong>").append(n).append("</strong></li>");}return b.append("</ul>").toString();}
+    // Adapta linhas de objetos para a tabela HTML.
     private static String tabela(List<String> cab,List<List<Object>> linhas){return grade(cab,linhas.stream().map(r->r.stream().map(View::e).toList()).toList());}
+    // Monta uma tabela HTML com cabeçalho e linhas escapadas.
     private static String grade(List<String> cab,List<List<String>> linhas){if(linhas.isEmpty())return"<p>Nenhum registro encontrado.</p>";var b=new StringBuilder("<div class='table-wrap'><table><thead><tr>");for(String c:cab)b.append("<th>").append(e(c)).append("</th>");b.append("</tr></thead><tbody>");for(var r:linhas){b.append("<tr>");for(String c:r)b.append("<td>").append(c).append("</td>");b.append("</tr>");}return b.append("</tbody></table></div>").toString();}
+    // Cria formulário POST com token CSRF oculto.
     private String form(String rota){return form(rota,"");}private String form(String rota,String classe){return"<form method='post' action='"+rota+"' class='"+classe+"'>"+hidden("csrf",csrf);}private static String hidden(String nome,Object valor){return"<input type='hidden' name='"+nome+"' value='"+e(valor)+"'>";}
+    // Cria um campo HTML obrigatório vazio ou preenchido.
     private static String input(String rotulo,String nome,String tipo,int max){return"<label>"+rotulo+"<input name='"+nome+"' type='"+tipo+"' maxlength='"+max+"' required></label>";}private static String inputValor(String rotulo,String nome,String tipo,int max,Object valor){return inputValor(rotulo,nome,tipo,max,valor,false);}private static String inputValor(String rotulo,String nome,String tipo,int max,Object valor,boolean disabled){return"<label>"+rotulo+"<input name='"+nome+"' type='"+tipo+"' maxlength='"+max+"' value='"+e(valor==null?"":valor)+"' "+(disabled?"disabled":"")+"></label>";}
+    // Cria select HTML preenchido com registros do banco.
     private static String selecao(String rotulo,String nome,List<List<Object>> lista,Long atual,boolean req){var b=new StringBuilder("<label>").append(rotulo).append("<select name='").append(nome).append("'").append(req?" required":"").append("><option value=''>").append(req?"Selecione":"Todos").append("</option>");for(var r:lista)b.append(option(r.get(0),r.get(1),atual));return b.append("</select></label>").toString();}private static String selecaoSimples(String rotulo,String nome,List<String> lista){var b=new StringBuilder("<label>").append(rotulo).append("<select name='").append(nome).append("' required>");for(String x:lista)b.append(option(x,tipo(x),null));return b.append("</select></label>").toString();}private static String option(Object valor,Object rotulo,Object atual){return"<option value='"+e(valor)+"'"+(Objects.equals(valor,atual)?" selected":"")+">"+e(rotulo)+"</option>";}private static String ok(boolean sim){return sim?"<div class='notice ok'>Alteração salva no Supabase.</div>":"";}
 }

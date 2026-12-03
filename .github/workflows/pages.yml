@@ -1,5 +1,6 @@
 name: Publicar portal web
 
+# Executa a publicação apenas quando o frontend público ou este workflow muda.
 on:
   push:
     branches: [main]
@@ -9,6 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  # Permissões necessárias para ler o código e publicar um artefato no Pages.
   contents: read
   pages: write
   id-token: write
@@ -19,13 +21,16 @@ concurrency:
 
 jobs:
   deploy:
+    # O ambiente github-pages fornece o endereço final após o deploy.
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
+      # Baixa o código e prepara o ambiente oficial do GitHub Pages.
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Publica somente a versão pronta da pasta dist.
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web-publico/dist
