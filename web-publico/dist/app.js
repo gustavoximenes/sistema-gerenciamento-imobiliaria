@@ -222,7 +222,12 @@ function authRequired(msg) {
 // Renderiza login ou cadastro e liga o formulário ao Supabase Auth.
 function authPage(register = false) {
   const emailExtra = register ? 'required pattern="[^\\s@]+@gmail\\.com" title="Use um endereço no formato usuario@gmail.com"' : 'required';
-  app.innerHTML = `<div class="auth-wrap"><div><p class="eyebrow">ÁREA DO CLIENTE</p><h1>${register?'Crie sua conta.':'Bem-vindo de volta.'}</h1><p>Acompanhe favoritos, histórico e solicitações de visita.</p></div><form class="auth-card stack" id="authForm">${register?field('Nome completo','nome','text','','required maxlength="100"'):''}${field('E-mail','email','email','',emailExtra)}${field('Senha','senha','password','','required minlength="'+(register?8:1)+'"')}<button class="button">${register?'Criar conta':'Entrar'}</button><a href="${register?'#/entrar':'#/cadastro'}">${register?'Já tenho uma conta':'Ainda não tenho conta'}</a><div id="authMessage"></div></form></div>`;
+  const recovery = !register && new URLSearchParams(location.hash.split('?')[1] || '').get('recuperar') === '1';
+  if (recovery) {
+    app.innerHTML = `<div class="auth-wrap"><div><p class="eyebrow">RECUPERAÇÃO DE ACESSO</p><h1>Crie uma nova senha.</h1><p>Escolha uma senha segura para voltar a acessar sua conta.</p></div><form class="auth-card stack" id="passwordRecoveryForm">${field('Nova senha','senha','password','','required minlength="8" autocomplete="new-password"')}${field('Confirme a nova senha','confirmacao','password','','required minlength="8" autocomplete="new-password"')}<button class="button">Salvar nova senha</button><a href="#/entrar">Voltar ao login</a><div id="authMessage"></div></form></div>`;
+    return;
+  }
+  app.innerHTML = `<div class="auth-wrap"><div><p class="eyebrow">ÁREA DO CLIENTE</p><h1>${register?'Crie sua conta.':'Bem-vindo de volta.'}</h1><p>Acompanhe favoritos, histórico e solicitações de visita.</p></div><form class="auth-card stack" id="authForm">${register?field('Nome completo','nome','text','','required maxlength="100"'):''}${field('E-mail','email','email','',emailExtra)}${field('Senha','senha','password','','required minlength="'+(register?8:1)+'"')}${!register?'<button type="button" class="link-button" data-forgot-password>Esqueci minha senha</button>':''}<button class="button">${register?'Criar conta':'Entrar'}</button><a href="${register?'#/entrar':'#/cadastro'}">${register?'Já tenho uma conta':'Ainda não tenho conta'}</a><div id="authMessage"></div></form></div>`;
   document.querySelector('#authForm').dataset.register = register
 }
 // Carrega e mostra perfil, visitas e histórico de navegação.
@@ -443,6 +448,21 @@ function notFound() {
 // Delegação de eventos: um único listener atende elementos criados depois do carregamento.
 // Listener global: trata interações criadas dinamicamente no HTML.
 document.addEventListener('click', async e => {
+  if (e.target.closest('[data-forgot-password]')) {
+    const emailInput = document.querySelector('#authForm [name="email"]');
+    const email = String(emailInput?.value || '').trim().toLowerCase();
+    const msg = document.querySelector('#authMessage');
+    if (!email) {
+      msg.innerHTML = '<div class="notice">Informe seu e-mail acima para receber o link de redefinição.</div>';
+      emailInput?.focus();
+      return;
+    }
+    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${location.pathname}#/entrar?recuperar=1` });
+    msg.innerHTML = error
+      ? `<div class="notice error">${esc(mensagemAuth(error, false))}</div>`
+      : '<div class="notice">Se o e-mail estiver cadastrado, enviaremos um link para redefinir a senha. Confira também a caixa de spam.</div>';
+    return;
+  }
   const fav = e.target.closest('[data-favorite]');
   if (fav) return toggleFavorite(fav.dataset.favorite);
   const visit = e.target.closest('[data-visit]');
@@ -512,6 +532,22 @@ document.addEventListener('input', e => {
 document.addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target);
+  if (e.target.id === 'passwordRecoveryForm') {
+    const msg = document.querySelector('#authMessage');
+    const senha = String(f.get('senha') || '');
+    if (senha !== f.get('confirmacao')) {
+      msg.innerHTML = '<div class="notice error">As senhas informadas não são iguais.</div>';
+      return;
+    }
+    const { error } = await db.auth.updateUser({ password: senha });
+    if (error) msg.innerHTML = `<div class="notice error">${esc(mensagemAuth(error, false))}</div>`;
+    else {
+      await db.auth.signOut();
+      msg.innerHTML = '<div class="notice">Senha atualizada. Você já pode entrar com a nova senha.</div>';
+      setTimeout(() => location.hash = '#/entrar', 1600);
+    }
+    return;
+  }
   if (e.target.id === 'heroSearch') {
     const p = new URLSearchParams();
     for (const [k, v] of f)
