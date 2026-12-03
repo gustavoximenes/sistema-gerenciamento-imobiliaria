@@ -279,7 +279,7 @@ async function admin() {
     ascending: false
   }).limit(100), db.from('contato_lead').select('*').order('criado_em', {
     ascending: false
-  }), db.rpc('listar_usuarios_admin'), db.from('vw_ranking').select('*').order('total', {
+  }), db.rpc('listar_usuarios_admin'), db.from('vw_ranking_geral').select('*').order('total_realizadas', {
     ascending: false
   })]);
   const data = {
@@ -295,7 +295,7 @@ async function admin() {
 // Desenha o conteúdo da aba administrativa selecionada.
 function renderAdmin(data) {
   const root = document.querySelector('#adminContent');
-  if (state.adminTab === 'resumo') root.innerHTML = `<div class="dashboard-grid"><div class="metric"><span>Imóveis</span><strong>${state.imoveis.length}</strong></div><div class="metric"><span>Visitas pendentes</span><strong>${data.visitas.filter(v=>v.status==='PENDENTE').length}</strong></div><div class="metric"><span>Novos contatos</span><strong>${data.leads.filter(v=>v.status==='NOVO').length}</strong></div></div><section class="panel" style="margin-top:20px"><h2>Ranking de imóveis visitados</h2>${table(['Imóvel','Visitas realizadas'],data.ranking.map(x=>[x.titulo,x.total]))}</section>`;
+  if (state.adminTab === 'resumo') root.innerHTML = `<div class="dashboard-grid"><div class="metric"><span>Imóveis</span><strong>${state.imoveis.length}</strong></div><div class="metric"><span>Visitas pendentes</span><strong>${data.visitas.filter(v=>v.status==='PENDENTE').length}</strong></div><div class="metric"><span>Novos contatos</span><strong>${data.leads.filter(v=>v.status==='NOVO').length}</strong></div></div><section class="panel" style="margin-top:20px"><h2>Ranking de imóveis visitados</h2>${table(['Imóvel','Visitas realizadas','Visitas agendadas'],data.ranking.map(x=>[x.titulo,x.total_realizadas,x.total_agendadas]))}</section>`;
   else if (state.adminTab === 'imoveis') root.innerHTML = `<div class="section-head"><div><h2>Catálogo</h2><p>Cadastre, edite ou exclua imóveis diretamente no Supabase.</p></div><button class="button" data-new-property>+ Novo imóvel</button></div>${table(['Imóvel','Bairro','Preço','Status','Ações'],state.imoveis.map(i=>[i.titulo,i.bairro,money(i.preco),statusLabel(i.status),`<div class="table-actions"><button class="button small" data-edit-property="${i.id}">Editar</button><button class="button danger small" data-delete-property="${i.id}">Excluir</button></div>`]))}`;
   else if (state.adminTab === 'visitas') root.innerHTML = table(['Cliente', 'Imóvel', 'Data', 'Corretor', 'Status', 'Ações'], data.visitas.map(v => [v.cliente, v.imovel, date(v.inicio), v.corretor, statusLabel(v.status), v.status === 'PENDENTE' ? `<div class="table-actions"><button class="button small" data-visit-status="${v.id}" data-status="REALIZADA">Realizar</button><button class="button secondary small" data-visit-status="${v.id}" data-status="CANCELADA">Cancelar</button></div>` : '—']));
   else if (state.adminTab === 'contatos') root.innerHTML = table(['Nome', 'E-mail', 'Mensagem', 'Data', 'Status'], data.leads.map(l => [l.nome, l.email, l.mensagem, date(l.criado_em), `<select data-lead-status="${l.id}">${['NOVO','EM_CONTATO','CONCLUIDO'].map(s=>`<option value="${s}" ${s===l.status?'selected':''}>${statusLabel(s)}</option>`).join('')}</select>`]));
@@ -725,12 +725,13 @@ async function rankingPage() {
   const {
     data,
     error
-  } = await db.from('vw_ranking').select('*').order('total', {
+  } = await db.from('vw_ranking_geral').select('*').order('total_realizadas', {
     ascending: false
   });
   if (error) throw error;
   const rows = data || [];
-  app.innerHTML = `${pageHead('RANKING GERAL','Imóveis mais visitados','Acompanhe quais imóveis despertam mais interesse e compare o volume de visitas realizadas.')}<section class="section" style="padding-top:20px"><div class="ranking-podium">${rows.slice(0,3).map((x,index)=>`<article class="ranking-card rank-${index+1}"><span class="ranking-medal">${['🥇','🥈','🥉'][index]}</span><span class="ranking-position">${index+1}º lugar</span><h3>${esc(x.titulo)}</h3><strong>${x.total}</strong><small>visitas realizadas</small></article>`).join('')}</div><section class="panel ranking-table-panel"><h2>Ranking completo</h2>${table(['Posição','Imóvel','Visitas realizadas'],rows.map((x,index)=>[`${index+1}º`,esc(x.titulo),x.total]))}</section></section>`
+  const agendadas = rows.filter(x => Number(x.total_agendadas) > 0).sort((a, b) => Number(b.total_agendadas) - Number(a.total_agendadas));
+  app.innerHTML = `${pageHead('RANKING GERAL','Imóveis mais visitados','A classificação principal usa visitas realizadas. As visitas agendadas aparecem separadamente abaixo.')}<section class="section" style="padding-top:20px"><div class="ranking-podium">${rows.slice(0,3).map((x,index)=>`<article class="ranking-card rank-${index+1}"><span class="ranking-medal">${['🥇','🥈','🥉'][index]}</span><span class="ranking-position">${index+1}º lugar</span><h3>${esc(x.titulo)}</h3><strong>${x.total_realizadas}</strong><small>visitas realizadas</small></article>`).join('')}</div><section class="panel ranking-table-panel"><h2>Ranking por visitas realizadas</h2>${table(['Posição','Imóvel','Realizadas','Agendadas'],rows.map((x,index)=>[`${index+1}º`,esc(x.titulo),x.total_realizadas,x.total_agendadas]))}</section><section class="panel ranking-table-panel"><h2>Visitas agendadas</h2><p class="ranking-note">Solicitações pendentes, exibidas apenas como indicador de interesse futuro.</p>${table(['Imóvel','Visitas agendadas','Realizadas'],agendadas.map(x=>[esc(x.titulo),x.total_agendadas,x.total_realizadas]))}</section></section>`
 }
 
 // Adiciona ou remove o link Ranking conforme a permissão.

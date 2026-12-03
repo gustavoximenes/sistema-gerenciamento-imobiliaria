@@ -547,6 +547,16 @@ as select i.titulo, count(*)::bigint as total
 from public.visita v join public.imovel i on i.id = v.imovel_id
 where v.status = 'REALIZADA' group by i.id, i.titulo;
 
+create or replace view public.vw_ranking_geral
+with (security_invoker = false)
+as select i.titulo,
+          count(*) filter (where v.status = 'REALIZADA')::bigint as total_realizadas,
+          count(*) filter (where v.status = 'PENDENTE')::bigint as total_agendadas
+from public.imovel i
+left join public.visita v on v.imovel_id = i.id
+group by i.id, i.titulo
+having count(v.id) > 0;
+
 -- Seção SQL: declaração de estrutura, segurança, relatório ou carga de dados.
 create or replace view public.vw_baixa_procura
 with (security_invoker = true)
@@ -637,6 +647,7 @@ grant select on public.vw_visitas, public.vw_ranking, public.vw_baixa_procura,
     public.vw_picos_dia, public.vw_picos_hora,
     public.vw_historico_navegacao to authenticated;
 grant select on public.vw_ranking to anon;
+grant select on public.vw_ranking_geral to anon, authenticated;
 
 -- =============================================================
 -- 8. Seed: dados fictícios para demonstrar o sistema populado.
