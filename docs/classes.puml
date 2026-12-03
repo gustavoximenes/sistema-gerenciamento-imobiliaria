@@ -1,10 +1,12 @@
 @startuml
+/' Configuração visual e de layout do diagrama. '/
 !pragma layout smetana
 skinparam classAttributeIconSize 0
 skinparam shadowing false
 hide empty members
 title Diagrama de Classes — Sistema de Gerenciamento de Imobiliária
 
+/' Records que transportam dados entre as camadas Java. '/
 package "DTOs de domínio (records Java)" {
   class "DTO.Cliente" as Cliente <<record>> {
     +id(): long
@@ -62,6 +64,7 @@ package "DTOs de domínio (records Java)" {
     REALIZADA
     CANCELADA
   }
+  /' Relacionamentos do domínio e regras de cardinalidade. '/
   Proprietario "1" -- "0..*" Imovel : possui
   Corretor "1" -- "0..*" Horario : disponibiliza
   Cliente "1" -- "0..*" Visita : solicita
@@ -82,6 +85,7 @@ note bottom of Visita
   Associações representadas por IDs.
 end note
 
+/' Camadas de aplicação, autenticação, persistência e frontend. '/
 package "Aplicação e persistência" {
   class "SPA pública" as WebApp {
     +filtrarImoveis(): void

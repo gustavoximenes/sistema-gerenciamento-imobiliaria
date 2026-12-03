@@ -1,15 +1,18 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+  <!-- Metadados básicos para idioma, responsividade, SEO e identidade visual. -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Horizonte Imóveis — catálogo, favoritos e solicitações de visita em Rio do Sul.">
   <meta name="theme-color" content="#123c35">
   <title>Horizonte Imóveis</title>
+  <!-- CSS principal e regras específicas para telas menores. -->
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./responsive.css">
 </head>
 <body>
+  <!-- Cabeçalho fixo com marca, menu mobile e navegação principal. -->
   <header class="site-header">
     <a class="brand" href="#/inicio" aria-label="Horizonte Imóveis — início"><span>H</span><strong>Horizonte<small>IMÓVEIS</small></strong></a>
     <button class="menu-button" id="menuButton" aria-label="Abrir menu" aria-expanded="false">☰</button>
@@ -18,14 +21,19 @@
       <span id="sessionNav"></span>
     </nav>
   </header>
+  <!-- A SPA substitui o conteúdo deste elemento conforme a rota escolhida. -->
   <main id="app"><div class="loading"><span></span><p>Carregando imóveis...</p></div></main>
+  <!-- Rodapé institucional e identificação do projeto acadêmico. -->
   <footer>
     <div><a class="brand footer-brand" href="#/inicio"><span>H</span><strong>Horizonte<small>IMÓVEIS</small></strong></a><p>Informação clara para encontrar um lugar para chamar de seu.</p></div>
     <div><strong>Navegação</strong><a href="#/imoveis">Comprar</a><a href="#/favoritos">Favoritos</a><a href="#/contato">Fale conosco</a></div>
     <div><strong>Projeto acadêmico</strong><p>Java, HTML, CSS, JavaScript e Supabase.</p><small>Gustavo de Matos Ximenes</small></div>
   </footer>
+  <!-- Modal reutilizado para visita, CRUD de imóveis e confirmações. -->
   <dialog id="modal"><button class="modal-close" data-close aria-label="Fechar">×</button><div id="modalContent"></div></dialog>
+  <!-- Toast para mensagens rápidas de sucesso ou erro. -->
   <div id="toast" role="status" aria-live="polite"></div>
+  <!-- JavaScript da aplicação e roteamento da SPA. -->
   <script type="module" src="./app.js?v=3"></script>
 </body>
 </html>

@@ -200,3 +200,4 @@ dialog {
   .ranking-podium { grid-template-columns: 1fr; }
   .ranking-card { min-height: 150px; }
 }
+/* Ajustes específicos para tablet e celular: menu, grids, tabelas e modal. */

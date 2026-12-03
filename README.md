@@ -36,6 +36,8 @@ A aplicação Java continua no repositório para atender aos requisitos de Java,
 
 ## Executar em localhost
 
+Para entender a divisão das classes, o fluxo de dados e as seções comentadas, consulte o guia local [`COMENTARIOS_DO_CODIGO.md`](COMENTARIOS_DO_CODIGO.md).
+
 Instale um **JDK 17 ou superior**. O script baixa somente o Gson 2.13.2 do Maven Central na primeira execução.
 
 No PowerShell:
@@ -92,6 +94,10 @@ O arquivo [`db/supabase.sql`](db/supabase.sql) cria as tabelas, relacionamentos,
 Para preparar outro projeto, execute o arquivo no SQL Editor do Supabase. O banco será preenchido com proprietários, corretores, clientes fictícios, imóveis, horários e visitas históricas.
 
 Todas as tabelas públicas têm Row Level Security. Um visitante acessa apenas o catálogo. Um cliente autenticado acessa o próprio perfil, histórico e visitas. A equipe acessa os cadastros e relatórios.
+
+### Cadastro de contas para o exercício
+
+O frontend aceita qualquer endereço no formato `qualquercoisa@gmail.com`; a caixa postal não precisa existir. Para evitar o erro `email rate limit exceeded` e não depender de uma mensagem real, abra no Supabase **Authentication → Providers → Email** e desative **Confirm email**. Essa configuração é do projeto Supabase, não do navegador. Depois de desativá-la, aguarde alguns minutos se o limite de envio já tiver sido atingido e tente com outro endereço de teste.
 
 ## Autorizar a primeira conta da equipe
 

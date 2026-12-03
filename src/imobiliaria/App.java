@@ -10,14 +10,26 @@ import java.sql.SQLException;
 import java.util.*;
 import java.util.concurrent.Executors;
 
+/**
+ * Ponto de entrada e controlador HTTP do servidor local.
+ * Recebe as requisições, verifica a sessão e encaminha cada rota para o BO,
+ * DAO ou View adequado.
+ */
 public final class App {
+    // Gerador seguro usado para o token CSRF.
     private static final SecureRandom RANDOM = new SecureRandom();
+    // Lista de cadastros permitidos na área administrativa.
     private static final Set<String> TIPOS = Set.of("clientes","corretores","proprietarios","imoveis","horarios","usuarios");
+    // Referência para a camada que persiste e consulta os dados.
     private final ImobiliariaDAO dao;
+    // Camada de regras de negócio usada pelo servidor.
     private final ImobiliariaBO bo;
+    // Adaptador de autenticação do Supabase.
     private final SupabaseAuth auth;
+    // Porta TCP onde o servidor HTTP local escuta.
     private final int porta;
 
+    // Inicializa as dependências do servidor e guarda configurações da aplicação.
     private App(ImobiliariaDAO dao, SupabaseAuth auth, int porta) {
         this.dao=dao;
         this.bo=new ImobiliariaBO(dao);
@@ -25,6 +37,7 @@ public final class App {
         this.porta=porta;
     }
 
+    // Lê as configurações, cria as camadas da aplicação e inicia o servidor HTTP local.
     public static void main(String[] args) throws Exception {
         var conf = new Properties();
         try (var reader=Files.newBufferedReader(Path.of("config/supabase.properties"))) { conf.load(reader); }
@@ -40,6 +53,7 @@ public final class App {
         System.out.println("Imobiliária disponível em http://localhost:"+porta);
     }
 
+    // Processa uma requisição, valida sessão/CSRF, escolhe a rota e devolve HTML ou erro.
     private void atender(HttpExchange eq) throws IOException {
         var h=eq.getResponseHeaders();
         h.set("X-Content-Type-Options","nosniff");
@@ -100,6 +114,7 @@ public final class App {
             if(rota.startsWith("/gestao")&&!staff) throw new Falha(403,"Acesso reservado à equipe.");
             Long cliente=identidade==null||staff?null:dao.clienteDaConta(identidade);
 
+            // Operações que alteram dados sempre chegam por POST.
             if (post) {
                 switch (rota) {
                     case "/agendar" -> { bo.agendar(f,cliente); redirecionar(eq,"/visitas?ok=1"); }
@@ -121,6 +136,7 @@ public final class App {
                 return;
             }
 
+            // Operações GET apenas consultam dados e renderizam uma página.
             String pagina=switch(rota){
                 case "/" -> view.home(dao.imoveis(true));
                 case "/imoveis" -> view.catalogo(dao.imoveis(false));
@@ -171,13 +187,22 @@ public final class App {
         } finally { dao.limparToken(); eq.close(); }
     }
 
+    // Extrai e valida o tipo de cadastro permitido na área administrativa.
     private static String tipo(String rota){if(!rota.startsWith("/gestao/"))return null;String t=rota.substring("/gestao/".length());return TIPOS.contains(t)?t:null;}
+    // Valida o tamanho da senha recebida em um formulário administrativo.
     private static String senha(Map<String,String> f)throws Falha{String s=f.getOrDefault("senha","");if(s.length()<8||s.length()>256)throw new Falha(400,"A senha deve ter pelo menos 8 caracteres.");return s;}
+    // Valida a senha informada no formulário de login.
     private static String senhaLogin(Map<String,String> f)throws Falha{String s=f.getOrDefault("senha","");if(s.isBlank()||s.length()>256)throw new Falha(400,"Informe a senha.");return s;}
+    // Converte query string ou formulário URL-encoded em um mapa de campos.
     private static Map<String,String> parametros(String texto){Map<String,String> f=new HashMap<>();if(texto==null||texto.isEmpty())return f;for(String parte:texto.split("&")){String[] p=parte.split("=",2);if(p.length==2)f.put(URLDecoder.decode(p[0],StandardCharsets.UTF_8),URLDecoder.decode(p[1],StandardCharsets.UTF_8));}return f;}
+    // Lê um cookie recebido ou grava um cookie seguro na resposta, conforme a sobrecarga.
     private static String cookie(HttpExchange eq,String chave){for(String cab:eq.getRequestHeaders().getOrDefault("Cookie",List.of()))for(String p:cab.split(";"))if(p.strip().startsWith(chave+"="))return p.strip().substring(chave.length()+1);return null;}
+    // Lê um cookie recebido ou grava um cookie seguro na resposta, conforme a sobrecarga.
     private static void cookie(HttpExchange eq,String chave,String valor,int segundos){eq.getResponseHeaders().add("Set-Cookie",chave+"="+valor+"; Path=/; HttpOnly; SameSite=Strict; Max-Age="+segundos);}
+    // Envia resposta HTTP 303 para levar o navegador à próxima página.
     private static void redirecionar(HttpExchange eq,String rota)throws IOException{eq.getResponseHeaders().set("Location",rota);eq.sendResponseHeaders(303,-1);}
+    // Monta uma página de erro escapando a mensagem para evitar HTML inseguro.
     private static void erro(HttpExchange eq,int status,String mensagem,String csrf)throws IOException{enviar(eq,status,"text/html",new View(csrf,null,false).pagina("Revise a operação","<div class='notice error' role='alert'>"+View.e(mensagem)+"</div><p><a href='/'>Voltar à página inicial</a></p>"));}
+    // Escreve o corpo, o tipo e o status da resposta HTTP em UTF-8.
     private static void enviar(HttpExchange eq,int status,String tipo,String conteudo)throws IOException{byte[] b=conteudo.getBytes(StandardCharsets.UTF_8);eq.getResponseHeaders().set("Content-Type",tipo+"; charset=UTF-8");eq.sendResponseHeaders(status,b.length);eq.getResponseBody().write(b);}
 }

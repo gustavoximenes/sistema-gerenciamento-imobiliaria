@@ -8,12 +8,21 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Adaptador da autenticação do Supabase. Mantém a integração de login
+ * separada do DAO de dados de negócio.
+ */
 public final class SupabaseAuth {
+    // Cliente HTTP reutilizado nas chamadas externas.
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    // Conversor entre objetos Java e JSON.
     private final Gson gson = new Gson();
+    // URL base usada pelos endpoints de autenticação.
     private final String url;
+    // Chave pública usada para autenticar chamadas ao Supabase.
     private final String key;
 
+    // Inicializa os dados necessários para acessar o Supabase Auth.
     public SupabaseAuth(String url, String key) {
         URI base = URI.create(url);
         boolean local = "http".equals(base.getScheme()) && "127.0.0.1".equals(base.getHost());
@@ -22,6 +31,7 @@ public final class SupabaseAuth {
         this.key = key;
     }
 
+    // Envia e-mail e senha ao Supabase Auth e retorna o token de sessão.
     public String entrar(String email, String senha) throws Falha {
         var res = chamar("/token?grant_type=password", gson.toJson(Map.of("email", email, "password", senha)), null);
         if (res.statusCode() != 200) throw new Falha(res.statusCode() >= 500 ? 503 : 401,
@@ -29,6 +39,7 @@ public final class SupabaseAuth {
         return JsonParser.parseString(res.body()).getAsJsonObject().get("access_token").getAsString();
     }
 
+    // Cria uma nova conta no Supabase Auth com o nome como metadado.
     public void cadastrar(String nome, String email, String senha) throws Falha {
         var res = chamar("/signup", gson.toJson(Map.of(
             "email", email,
@@ -39,6 +50,7 @@ public final class SupabaseAuth {
             "O Supabase não concluiu o cadastro. Confira o e-mail e tente novamente.");
     }
 
+    // Valida o token e transforma a resposta em uma identidade DTO.
     public DTO.Identidade verificar(String token) throws Falha {
         var res = chamar("/user", null, token);
         if (res.statusCode() == 401 || res.statusCode() == 403) return null;
@@ -48,10 +60,12 @@ public final class SupabaseAuth {
         return new DTO.Identidade(UUID.fromString(user.get("id").getAsString()), user.get("email").getAsString());
     }
 
+    // Encerra a sessão remota do usuário autenticado.
     public void sair(String token) throws Falha {
         if (token != null) chamar("/logout?scope=local", "", token);
     }
 
+    // Centraliza requisições HTTP aos endpoints de autenticação.
     private HttpResponse<String> chamar(String caminho, String json, String token) throws Falha {
         var req = HttpRequest.newBuilder(URI.create(url+caminho)).timeout(Duration.ofSeconds(9)).header("apikey",key);
         if (token != null) req.header("Authorization","Bearer "+token);

@@ -1,9 +1,11 @@
 @startuml
+/' Configuração visual do modelo relacional. '/
 !pragma layout smetana
 skinparam shadowing false
 hide circle
 title Diagrama Entidade-Relacionamento — PostgreSQL do Supabase
 
+/' Tabelas de pessoas e contas do sistema. '/
 entity cliente {
   * id : BIGINT <<PK>>
   --
@@ -24,6 +26,7 @@ entity proprietario {
   nome : VARCHAR(100)
   email : VARCHAR(254) <<UQ>>
 }
+/' Imóvel, proprietário e disponibilidade para catálogo. '/
 entity imovel {
   * id : BIGINT <<PK>>
   --
@@ -41,6 +44,7 @@ entity horario {
   * corretor_id : BIGINT <<FK>>
   * inicio : TIMESTAMP
 }
+/' Agendamento, histórico de navegação, favoritos e contatos. '/
 entity visita {
   * id : BIGINT <<PK>>
   --
@@ -79,6 +83,7 @@ entity contato_lead {
   mensagem : VARCHAR(1200)
   status : VARCHAR(12)
 }
+/' Cardinalidades e chaves estrangeiras entre as entidades. '/
 proprietario ||--o{ imovel
 corretor ||--o{ horario
 cliente ||--o{ visita
