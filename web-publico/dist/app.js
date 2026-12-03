@@ -128,8 +128,8 @@ async function loadFavorites() {
 // Atualiza o menu conforme visitante, cliente ou equipe.
 function renderNav() {
   const n = document.querySelector('#sessionNav');
-  if (!state.session) n.innerHTML = '<a href="#/ranking">Ranking</a><a href="#/entrar">Entrar</a><a class="nav-pill" href="#/cadastro">Criar conta</a>';
-  else n.innerHTML = `<a href="#/ranking">Ranking</a><a href="#/perfil">Meu perfil</a>${state.staff?'<a href="#/gestao">Gestão</a>':''}<button class="nav-pill" data-action="logout">Sair</button>`
+  if (!state.session) n.innerHTML = '<a href="#/ranking" data-ranking-link>Ranking</a><a href="#/entrar">Entrar</a><a class="nav-pill" href="#/cadastro">Criar conta</a>';
+  else n.innerHTML = `<a href="#/ranking" data-ranking-link>Ranking</a><a href="#/perfil">Meu perfil</a>${state.staff?'<a href="#/gestao">Gestão</a>':''}<button class="nav-pill" data-action="logout">Sair</button>`
 }
 
 // Monta o cartão visual de um imóvel.
