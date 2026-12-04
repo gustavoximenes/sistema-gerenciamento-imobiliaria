@@ -18,4 +18,4 @@ baixar com/google/code/gson/gson/2.13.2 gson-2.13.2.jar
 find src -name '*.java' > build/fontes.txt
 javac -encoding UTF-8 -cp 'build/lib/*' -d build/classes @build/fontes.txt
 # Executa o ponto de entrada do servidor.
-exec java -cp 'build/classes:build/lib/*' imobiliaria.App
+exec java -cp 'build/classes:build/lib/*' imobiliaria.Main

@@ -20,5 +20,5 @@ $fontes = (Get-ChildItem src -Recurse -Filter '*.java').FullName
 javac -encoding UTF-8 -cp 'build/lib/*' -d build/classes $fontes
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 # Inicia o servidor HTTP local da aplicação.
-java -cp 'build/classes;build/lib/*' imobiliaria.App
+java -cp 'build/classes;build/lib/*' imobiliaria.Main
 exit $LASTEXITCODE

@@ -4,7 +4,7 @@ Este arquivo explica a organização do projeto local e o caminho percorrido por
 
 ## 1. Inicialização
 
-`src/imobiliaria/App.java` é o ponto de entrada. Ele lê as configurações, cria o DAO, a camada de negócio e o cliente de autenticação. Depois abre o `HttpServer` do próprio JDK na porta 8080.
+`src/imobiliaria/Main.java` é o ponto de entrada. Ele lê as configurações, cria o DAO, a camada de negócio e o cliente de autenticação. Depois abre o `HttpServer` do próprio JDK na porta 8080.
 
 ## 2. Roteamento no backend
 
@@ -66,12 +66,12 @@ O método `atender` recebe cada requisição HTTP. Ele:
 
 ## 9. Execução
 
-`scripts/iniciar.ps1` e `scripts/iniciar.sh` preparam as pastas de compilação, baixam o Gson se necessário, compilam os fontes e iniciam `imobiliaria.App`.
+`scripts/iniciar.ps1` e `scripts/iniciar.sh` preparam as pastas de compilação, baixam o Gson se necessário, compilam os fontes e iniciam `imobiliaria.Main`.
 
 O fluxo completo é:
 
 ```text
-Navegador -> App/View -> ImobiliariaBO -> ImobiliariaDAO -> API REST do Supabase -> PostgreSQL
+Navegador -> Main/View -> ImobiliariaBO -> ImobiliariaDAO -> API REST do Supabase -> PostgreSQL
 ```
 
 O arquivo `README.md` continua sendo a documentação de instalação e este guia concentra a leitura do código.

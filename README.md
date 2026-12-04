@@ -118,7 +118,7 @@ Na próxima requisição, a conta verá **Gestão**, **Agenda** e **Relatórios*
 
 | Camada | Responsabilidade |
 | --- | --- |
-| `App` e `View` | Rotas HTTP, cookies, autorização e HTML |
+| `Main` e `View` | Rotas HTTP, cookies, autorização e HTML |
 | `ImobiliariaBO` | Validações e regras de negócio |
 | `ImobiliariaDAO` | API REST do Supabase, consultas, cadastros e relatórios |
 | `DTO` | Records Java usados entre as camadas |
@@ -146,7 +146,7 @@ O DAO envia a chave publicável e o token do usuário autenticado. O PostgreSQL 
 
 ### Backend Java
 
-- `src/imobiliaria/App.java`: ponto de entrada. Inicializa o servidor HTTP, define a porta e encaminha cada requisição para a `View`.
+- `src/imobiliaria/Main.java`: ponto de entrada. Inicializa o servidor HTTP, define a porta e encaminha cada requisição para a `View`.
 - `src/imobiliaria/View.java`: camada de apresentação do backend. Lê cookies e parâmetros, verifica a sessão, monta as páginas HTML e chama as operações da regra de negócio.
 - `src/imobiliaria/DTO.java`: records usados como objetos de transferência. Eles transportam imóveis, usuários, visitas e filtros sem misturar dados da tela com a persistência.
 - `src/imobiliaria/ImobiliariaBO.java`: Business Object. Valida campos, normaliza valores, aplica regras de acesso e decide se uma operação pode ser executada.
@@ -154,7 +154,7 @@ O DAO envia a chave publicável e o token do usuário autenticado. O PostgreSQL 
 - `src/imobiliaria/SupabaseAuth.java`: integra o login e o cadastro com o Supabase Auth, mantém o token da sessão e executa logout.
 - `src/imobiliaria/Falha.java`: exceção própria para devolver erros de negócio e de integração de forma controlada.
 
-O fluxo do backend é: `App` recebe a requisição → `View` interpreta a rota → `BO` valida a ação → `DAO` acessa o Supabase → `View` devolve HTML ou mensagem de erro.
+O fluxo do backend é: `Main` recebe a requisição → `View` interpreta a rota → `BO` valida a ação → `DAO` acessa o Supabase → `View` devolve HTML ou mensagem de erro.
 
 ### Aplicação web publicada
 

@@ -15,7 +15,7 @@ import java.util.concurrent.Executors;
  * Recebe as requisições, verifica a sessão e encaminha cada rota para o BO,
  * DAO ou View adequado.
  */
-public final class App {
+public final class Main {
     // Gerador seguro usado para o token CSRF.
     private static final SecureRandom RANDOM = new SecureRandom();
     // Lista de cadastros permitidos na área administrativa.
@@ -30,7 +30,7 @@ public final class App {
     private final int porta;
 
     // Inicializa as dependências do servidor e guarda configurações da aplicação.
-    private App(ImobiliariaDAO dao, SupabaseAuth auth, int porta) {
+    private Main(ImobiliariaDAO dao, SupabaseAuth auth, int porta) {
         this.dao=dao;
         this.bo=new ImobiliariaBO(dao);
         this.auth=auth;
@@ -45,7 +45,7 @@ public final class App {
         String url=env.getOrDefault("SUPABASE_URL",conf.getProperty("url"));
         String key=env.getOrDefault("SUPABASE_PUBLISHABLE_KEY",conf.getProperty("key"));
         int porta=Integer.parseInt(env.getOrDefault("IMOB_PORTA","8080"));
-        var app=new App(new ImobiliariaDAO(url,key),new SupabaseAuth(url,key),porta);
+        var app=new Main(new ImobiliariaDAO(url,key),new SupabaseAuth(url,key),porta);
         var servidor=HttpServer.create(new InetSocketAddress("127.0.0.1",porta),0);
         servidor.createContext("/",app::atender);
         servidor.setExecutor(Executors.newFixedThreadPool(12));
