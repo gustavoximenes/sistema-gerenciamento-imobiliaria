@@ -1,4 +1,6 @@
-/build/
 /data/
+# Perfil local do navegador e cookies de sessão nunca devem ser publicados.
+/build/edge-profile/
+/build/test.cookies
 *.mv.db
 .env
